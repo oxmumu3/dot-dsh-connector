@@ -1,5 +1,9 @@
 # Dot → Harness 插件
 
+[![npm](https://img.shields.io/npm/v/@oxmumu3/dot-dsh-management?style=flat-square&color=cb3837)](https://www.npmjs.com/package/@oxmumu3/dot-dsh-management)
+[![GitHub stars](https://img.shields.io/github/stars/oxmumu3/dot-dsh-connector?style=flat-square&color=eab308)](https://github.com/oxmumu3/dot-dsh-connector/stargazers)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+
 `0.6.0-preview.25` 已发布到 npm `latest`，新增在 Dot 回答原生追问和逐次批准／拒绝操作的工具。旧连接需实际发现两个新工具才可使用；本轮已验证真实 Harness 问答和本机完整 MCP 链路，旧 Dot 工具目录刷新仍待验收。[新能力说明](docs/remote-interactions.md)。
 
 设计思考与生态复盘：[《DeepSeek Harness 要走向极客玩具还是大众普惠？》](https://mp.weixin.qq.com/s/RIAYNqo8OsUVx2JpR8MPyA)
@@ -78,3 +82,25 @@ npm run build:management
 维护者：牛村木木山。正式仓库：[oxmumu3/dot-dsh-connector](https://github.com/oxmumu3/dot-dsh-connector)。本插件与 Harness 自带的 DSH Dot、微信项目助理分别运行。
 
 MIT。依赖许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+---
+
+## 更新日志、问题反馈与支持
+
+- **更新日志与安装包**：查看 [GitHub Releases](https://github.com/oxmumu3/dot-dsh-connector/releases)
+- **问题排查与功能建议**：欢迎附环境版本与最小复现到 [GitHub Issues](https://github.com/oxmumu3/dot-dsh-connector/issues) 留言
+- **收藏关注**：如果这个项目帮到了你，欢迎点右上角 **Star** 收藏，方便后续追踪更新
+
+## oxmumu3 · DSH 生态开源矩阵
+
+| 项目 | 定位 | 核心能力 |
+| :--- | :--- | :--- |
+| **DSH Dot（桌面 + 手机桥）** | [`oxmumu3/dsh-project-companion`](https://github.com/oxmumu3/dsh-project-companion) | 私人参谋与项目助手：今天首屏、原生会话推进、微信/iOS/Android 全端同步 |
+| **发现好插件** | [`oxmumu3/dsh-plugin-finder`](https://github.com/oxmumu3/dsh-plugin-finder) | 按任务目标拼装 14,000+ 社区插件，缺口自动带避坑经验进创造模式补齐 |
+| **Dot 记忆总线** | [`oxmumu3/dot-memory`](https://github.com/oxmumu3/dot-memory) | 跨 6 端本机 Agent（Claude/Codex/Antigravity/DSH 等）共享 4KB 活体记忆与实体 Wiki |
+| **乐乐家庭助手** | [`oxmumu3/dsh-family-assistant`](https://github.com/oxmumu3/dsh-family-assistant) | 让爸妈在微信里各自拥有专属助手，统一工作台看顾提醒与每日简报 |
+| **AI 分身工作台** | [`oxmumu3/ai-twin-starter`](https://github.com/oxmumu3/ai-twin-starter) | 把本机项目与经验提炼成可控数字分身，支持网页扫码体验与敏感越权拦截 |
+| **顺带私教** | [`oxmumu3/dsh-incidental-learn`](https://github.com/oxmumu3/dsh-incidental-learn) | 平时干活不打断，只在关键决策点顺手沉淀可复盘的经验手账 |
+| **iPhone 系统能力 MCP** | [`oxmumu3/dot-iphone-mcp`](https://github.com/oxmumu3/dot-iphone-mcp) | 零中心服务器让电脑 AI Agent 直连 iPhone 日历/提醒/健康/捷径与灵动岛审批 |
+| **DSH 插件避坑经验库** | [`oxmumu3/dsh-plugin-lessons`](https://github.com/oxmumu3/dsh-plugin-lessons) | 公开可核对的 DeepSeek Harness 插件踩坑记录与最佳实践速查库 |
+| **DSH 生态精选与客观雷达** | [`oxmumu3/dsh-ecosystem-feed`](https://github.com/oxmumu3/dsh-ecosystem-feed) | 每日自动刷新的 DeepSeek Harness 生态快照与社区精选公共信源 |
