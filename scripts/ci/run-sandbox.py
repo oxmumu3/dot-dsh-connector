@@ -28,7 +28,7 @@ def main():
     assert sys.version_info >= (3, 10), 'Python3.10+ is required for descriptor-safe fixtures'
     out = Path(args.out).resolve(); out.mkdir(parents=True, exist_ok=True)
     if not args.inside:
-        inner = [sys.executable, str(Path(__file__).resolve()), '--inside', '--sdk', args.sdk, '--carrier', str(Path(args.carrier).resolve()), '--out', str(out), '--node', str(Path(args.node).resolve()), '--official', str(Path(args.official).resolve())]
+        inner = [sys.executable, '-B', str(Path(__file__).resolve()), '--inside', '--sdk', args.sdk, '--carrier', str(Path(args.carrier).resolve()), '--out', str(out), '--node', str(Path(args.node).resolve()), '--official', str(Path(args.official).resolve())]
         if sys.platform == 'darwin':
             profile = out / 'network.sb'
             profile.write_text('(version 1)\n(allow default)\n(deny network*)\n(allow network-bind (local ip "localhost:*"))\n(allow network-inbound (local ip "localhost:*"))\n(allow network-outbound (remote ip "localhost:*"))\n(deny file-read* file-write* (subpath "/Applications"))\n(deny process-exec (subpath "/Applications"))\n')

@@ -10,13 +10,13 @@ import {fileURLToPath} from 'node:url';
 import {z} from 'zod';
 import {VERIFIED_SDK_VERSIONS} from './compatibility.js';
 
-const ASAR='/Applications/DeepSeek Harness.app/Contents/Resources/app.asar';
+
 export const SUPPORTED={platform:'darwin',sdk:'0.2.1-rc.2',sdks:VERIFIED_SDK_VERSIONS,python:'>=3.10',node:'>=22.15'};
 const DEFAULT_PORTS={reader:0,gateway:0,admin:0,worker:0};
 const directory=z.string().refine(v=>isAbsolute(v)&&resolve(v)===v&&!v.includes('\0')&&!v.includes('\\'));
 const ports=z.strictObject(Object.fromEntries(Object.keys(DEFAULT_PORTS).map(k=>[k,z.number().int().min(0).max(65535)])));
 const configSchema=z.strictObject({version:z.literal(1),dshHome:directory,dataDir:directory,principal:z.string().regex(/^owner-[a-f0-9]{32}$/),ports,automaticPorts:z.boolean().default(false),requestedPorts:ports.optional(),activated:z.boolean().default(false),cloudHealthFile:directory.optional()});
-const MESSAGES={MCP_ENTRY_UNAVAILABLE:'本机 MCP 入口无法使用当前 Harness 的 Node 启动。请检查本机运行环境后重试。',UNSUPPORTED_RUNTIME:'当前仅支持 macOS、Harness 0.2.1-rc.2／rc.3／rc.4／rc.5 或 0.2.2-rc.1（新版本需 Node 24.9+）、Node 22.15+ 和 Python 3.10+。',PROFILE_UNAVAILABLE:'未发现当前 Harness Desktop profile。请先完成 Harness 首次启动。',PRIVATE_STATE_REQUIRED:'连接器状态或凭据目录不是本人私有的规范路径。请检查诊断，不会自动修复或接管。',STATE_LOCKED:'此状态目录仍被占用，或锁信息无法核实。请检查原实例；不会接管活跃进程或异常锁。',SETUP_RUNNING:'请先停止本插件拥有的本机服务，再准备新的云端状态文件引用。',PORT_IN_USE:'连接器端口已被占用。现有外部部署请保留 tokenFile 模式；不会结束或接管该进程。',SETUP_REQUIRED:'请先准备本地连接。',LOCAL_START_FAILED:'本地服务启动失败；已关闭本次取得的资源。请检查运行环境和诊断。',CLOSED:'插件已关闭。请重新启用插件。'};
+const MESSAGES={MCP_ENTRY_UNAVAILABLE:'本机 MCP 入口无法使用当前 Harness 的 Node 启动。请检查本机运行环境后重试。',UNSUPPORTED_RUNTIME:'请使用 macOS、受支持的 Harness 版本、对应的内置 Node 和 Python 3.10+。请查看逐项检查结果。',PROFILE_UNAVAILABLE:'未发现当前 Harness Desktop profile。请先完成 Harness 首次启动。',PRIVATE_STATE_REQUIRED:'连接器状态或凭据目录不是本人私有的规范路径。请检查诊断，不会自动修复或接管。',STATE_LOCKED:'此状态目录仍被占用，或锁信息无法核实。请检查原实例；不会接管活跃进程或异常锁。',SETUP_RUNNING:'请先停止本插件拥有的本机服务，再准备新的云端状态文件引用。',PORT_IN_USE:'连接器端口已被占用。现有外部部署请保留 tokenFile 模式；不会结束或接管该进程。',SETUP_REQUIRED:'请先准备本地连接。',LOCAL_START_FAILED:'本地服务启动失败；已关闭本次取得的资源。请检查运行环境和诊断。',CLOSED:'插件已关闭。请重新启用插件。'};
 const failure=code=>Object.assign(new Error(MESSAGES[code]??MESSAGES.LOCAL_START_FAILED),{code});
 const safeError=error=>({code:Object.hasOwn(MESSAGES,error?.code)?error.code:'LOCAL_START_FAILED',message:MESSAGES[error?.code]??MESSAGES.LOCAL_START_FAILED});
 const uid=()=>typeof process.getuid==='function'?process.getuid():undefined;
@@ -61,6 +61,8 @@ export async function probeManagedMcp(entry){
 
 /** Reads only installed public distribution metadata; never imports its application. */
 async function sdkVersion(){let archive;try{
+ const {desktopArchive}=await import('../runtime/src/desktop-runtime.js');
+ const ASAR=desktopArchive();
  const path='dsh/node_modules/@deepseek-ai/dsh-app-boot/package.json';
  const versionFrom=data=>{if(data.length>65536)throw failure('UNSUPPORTED_RUNTIME');const metadata=JSON.parse(data.toString('utf8'));if(metadata.name!=='@deepseek-ai/dsh-app-boot'||typeof metadata.version!=='string'||!metadata.version)throw failure('UNSUPPORTED_RUNTIME');return metadata.version;};
  // Electron exposes archive entries as files, but opening the archive itself is intercepted.
@@ -74,13 +76,18 @@ async function sdkVersion(){let archive;try{
  }finally{await archive?.close();}}
 async function defaultPythonCheck(){
  const executable=await(await import('../runtime/src/python-runtime.js')).pythonExecutable();
- await new Promise((done,reject)=>execFile(executable,['-I','-S','-c','import os,sys; assert sys.version_info >= (3,10); assert os.open in os.supports_dir_fd; assert hasattr(os,"O_NOFOLLOW")'],{timeout:4000,maxBuffer:4096,env:{PATH:process.env.PATH??'/usr/bin:/bin'}},error=>error?reject(error):done()));
+ await new Promise((done,reject)=>execFile(executable,['-I','-S','-B','-c','import os,sys; assert sys.version_info >= (3,10); assert os.open in os.supports_dir_fd; assert hasattr(os,"O_NOFOLLOW")'],{timeout:4000,maxBuffer:4096,env:{PATH:process.env.PATH??'/usr/bin:/bin'}},error=>error?reject(error):done()));
 }
 export async function runtimePreflight({dshHome,platform=process.platform,nodeVersion=process.versions.node,checkSdk=sdkVersion,checkPython}={}){
  const checks=[],add=(id,ok,message)=>checks.push({id,ok,message});
  add('platform',platform==='darwin','支持 macOS；当前平台 '+platform);
  let sdk;try{sdk=await checkSdk();add('sdk',SUPPORTED.sdks.includes(sdk),'需要已安装的 Harness '+SUPPORTED.sdks.join(' 或 '));}catch{add('sdk',false,'未找到受支持的 Harness Desktop 公共运行时');}
- const [major,minor]=nodeVersion.split('.').map(Number),[requiredMajor,requiredMinor]=sdk==='0.2.2-rc.1'?[24,9]:[22,15];add('node',major>requiredMajor||(major===requiredMajor&&minor>=requiredMinor),'需要 Node '+requiredMajor+'.'+requiredMinor+'+（复用 Harness 内置运行时）');
+ const [major,minor,patch]=nodeVersion.split('.').map(Number);
+ const modern=/^0\.[34]\./.test(sdk??'');
+ const atLeast=(m,n,p=0)=>major>m||(major===m&&(minor>n||(minor===n&&patch>=p)));
+ const required=modern?'^24.22.3 || >=26.13.1':sdk==='0.2.2-rc.1'?'>=24.9.0':'>=22.15.0';
+ const supported=modern?((major===24&&atLeast(24,22,3))||atLeast(26,13,1)):sdk==='0.2.2-rc.1'?atLeast(24,9):atLeast(22,15);
+ add('node',/^\d+\.\d+\.\d+$/.test(nodeVersion)&&supported,'需要 Node '+required+'（复用 Harness 内置运行时）');
  try{await(checkPython??defaultPythonCheck)();add('python',true,'Python 3.10+ descriptor 读取可用');}catch{add('python',false,'当前 Python 运行时不可用，请检查 Harness 安装。');}
  try{canonical(dshHome);if(await realpath(dshHome)!==dshHome)throw failure('PROFILE_UNAVAILABLE');for(const suffix of ['profiles/desktop','storages'])if(!(await lstat(join(dshHome,suffix))).isDirectory()||await realpath(join(dshHome,suffix))!==join(dshHome,suffix))throw failure('PROFILE_UNAVAILABLE');add('profile',true,'已发现当前 Harness Desktop profile');}catch{add('profile',false,'未找到当前 Harness Desktop profile 与存储目录');}
  return checks;

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@oxmumu3/dot-dsh-management",
-  "version": "0.6.0-preview.25",
+  "version": "0.6.0-preview.27",
   "officialPackage": "@deepseek-ai/dsh",
   "officialRepository": "deepseek-ai/deepseek-harness",
   "verifiedSdks": [
@@ -9,9 +9,14 @@
     "0.2.1-rc.3",
     "0.2.1-rc.4",
     "0.2.1-rc.5",
-    "0.2.2-rc.1"
+    "0.2.2-rc.1",
+    "0.3.0-rc.4",
+    "0.3.0-rc.5",
+    "0.4.0-rc.1",
+    "0.4.0-rc.2",
+    "0.4.1-alpha.1"
   ],
-  "latestOfficial": "0.2.2-rc.1",
+  "latestOfficial": "0.4.0-rc.2",
   "verifiedAt": "2026-11-05",
   "node": ">=22.15",
   "gates": [
@@ -20,17 +25,41 @@
     "official registry freshness check"
   ],
   "limits": [
-    "Synthetic HOME and loopback only; no account authorization, real model, cloud tunnel or Dot acceptance."
+    "Synthetic HOME and loopback only; no account authorization, real model, cloud tunnel or Dot acceptance.",
+    "0.3 and 0.4 are candidates for isolated validation. Production admission requires full per-version checks."
   ],
   "knownUnsupported": {
     "0.2.2-alpha.2": "Existing alpha channel; not admitted by engines or runtime preflight.",
-    "0.2.2-alpha.3": "Reviewed 2026-11-03: official alpha channel; latest/next remain 0.2.1-rc.5. Not admitted by engines, runtime preflight or the verified SDK matrix."
+    "0.2.2-alpha.3": "Reviewed 2026-11-03: official alpha channel; latest/next remain 0.2.1-rc.5. Not admitted by engines, runtime preflight or the verified SDK matrix.",
+    "0.2.2-rc.2": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.2.2-rc.3": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.2.2-rc.4": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.2.2-rc.5": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.2.3-alpha.1": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.2.3-alpha.2": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.2.3-alpha.3": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.2.3-alpha.4": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.3.0-alpha.1": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.3.0-rc.1": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.3.0-rc.2": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.3.0-rc.3": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.4.0-alpha.1": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.4.0-alpha.2": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime.",
+    "0.4.0-alpha.3": "Observed in registry 2026-12-30. Not a tested desktop target. Excluded from engines, all SDK peers and runtime."
   },
   "officialDesktop": {
-    "version": "0.2.2-rc.1",
+    "version": "0.4.0-rc.2",
     "channel": "RC",
     "feed": "https://download.deepseek.com/dsh-desk/feeds/mac-arm64/nightly-mac.yml",
-    "release": "https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.1",
-    "stagingPercentage": 35
-  }
+    "release": "https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.2",
+    "stagingPercentage": 100
+  },
+  "candidateSdks": [
+    "0.3.0-rc.4",
+    "0.3.0-rc.5",
+    "0.4.0-rc.1",
+    "0.4.0-rc.2",
+    "0.4.1-alpha.1"
+  ],
+  "candidateReviewDate": "2026-12-30"
 }

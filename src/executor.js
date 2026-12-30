@@ -96,9 +96,14 @@ export function createExecutor({ctx,createMessage,isolatedHost=false}={}){
      // SDK 0.2.2 makes tool declarations provider-owned: the presentation
      // waterfall can no longer hide scope-local schemas. Its scoped executor
      // owns both the empty model-facing set and rejection of raw batches.
-     if(typeof agentCtx.tools.setExecutor==='function')entry.listeners.push(agentCtx.tools.setExecutor({describe:()=>({schemas:[],knownNames:[]}),async execute(){throw new Error('All tools are disabled for Dot connector snapshot tasks');}}));
+     // DSH 0.3+ derives model schemas from the selected registry, independently
+     // of the prompt hook. This scoped root intentionally exposes no entries.
+     if(typeof agentCtx.tools.setRoot==='function'){
+      const disabled=()=>{throw new Error('All tools are disabled for Dot connector snapshot tasks');};
+      entry.listeners.push(agentCtx.tools.setRoot({get:()=>undefined,getAll:()=>[],include:()=>()=>{},register:disabled}));
+     }else if(typeof agentCtx.tools.setExecutor==='function')entry.listeners.push(agentCtx.tools.setExecutor({describe:()=>({schemas:[],knownNames:[]}),async execute(){throw new Error('All tools are disabled for Dot connector snapshot tasks');}}));
      entry.listeners.push(agentCtx.on('tools/pre-execute',()=>({kind:'deny',reason:'All tools are disabled for Dot connector snapshot tasks'})));
-     entry.listeners.push(agentCtx.on('system-prompt/assemble',async()=>({sections:[{name:'dot-dsh-connector:task',text:SYSTEM_INSTRUCTIONS,interpolate:false}],contexts:[],tools:[],variables:{provider:route.provider,model:route.model}})));
+     entry.listeners.push(agentCtx.on('system-prompt/assemble',async()=>({sections:[{name:'dot-dsh-connector:task',order:0,text:SYSTEM_INSTRUCTIONS,interpolate:false}],contexts:[],tools:[],variables:{provider:route.provider,model:route.model}})));
      // A model route/cap is configuration, never an authorization source. Do
      // not inherit an unrelated request listener's token or tool settings.
      entry.listeners.push(agentCtx.on('agent/request',async()=>({...route})));

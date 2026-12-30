@@ -221,12 +221,12 @@ async function nativeSdk(t){
   return {load:name=>import(pathToFileURL(require.resolve(name)).href),async loadManagement(){
    // Preserve the actual exported plugin lifecycle, resolving its public SDK
    // dependencies from this isolated distribution rather than any user profile.
-   const files=['index.js','src/compatibility.js','src/remote.js','src/setup-runtime.js','src/onboarding-runtime.js','src/onboarding-store.js','src/onboarding-credentials.js','src/onboarding-tunnel.js','src/onboarding-tunnel-supervisor.js','src/onboarding-browser.js','runtime/src/python-runtime.js','package.json'];
+   const files=['index.js','src/compatibility.js','src/remote.js','src/setup-runtime.js','src/onboarding-runtime.js','src/onboarding-store.js','src/onboarding-credentials.js','src/onboarding-tunnel.js','src/onboarding-tunnel-supervisor.js','src/onboarding-browser.js','runtime/src/python-runtime.js','runtime/src/desktop-runtime.js','package.json'];
    for(const path of files){
     const destination=join(directory,'management-plugin',path);
     await mkdir(dirname(destination),{recursive:true});
     // Copy the runtime helper from repository source, without requiring generated package output.
-    const source=path==='runtime/src/python-runtime.js'?'../src/python-runtime.js':`../management-plugin/${path}`;
+    const source=path.startsWith('runtime/src/')?'../'+path.slice('runtime/'.length):`../management-plugin/${path}`;
     await writeFile(destination,await readFile(new URL(source,import.meta.url)));
    }
    return import(pathToFileURL(join(directory,'management-plugin/index.js')).href);

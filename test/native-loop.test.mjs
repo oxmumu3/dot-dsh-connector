@@ -1,3 +1,4 @@
+import {nativeRuntime} from '../scripts/sdk-runtime.mjs';
 import {VERIFIED_SDK_VERSIONS} from '../management-plugin/src/compatibility.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,8 +69,8 @@ test('actual public AgentLoop completes a connector-owned turn through a determi
  let networkCalls=0;t.mock.method(globalThis,'fetch',()=>{networkCalls++;throw new Error('Network disabled by native-loop test');});
  ctx=new Context();const requests=[];
  await ctx.plugin(SystemPrompt,{includeHarnessIdentity:false,includeRuntimeContext:false});
- await ctx.plugin(Llm);await ctx.plugin(Sessions);await ctx.plugin(Projections);await ctx.plugin(Tools,selectedSdk==='0.2.2-rc.1'?undefined:{mode:'native'});
- if(selectedSdk==='0.2.2-rc.1'){const name='@deepseek-ai/dsh-tool-executor-native';assert.equal(require(name+'/package.json').version,selectedSdk);await ctx.plugin(await load(name));}
+ await ctx.plugin(Llm);
+ for(const [plugin,options]of await nativeRuntime({version:selectedSdk,load,require,Tools,Sessions,Projections}))await ctx.plugin(plugin,options);
  await ctx.plugin(Agents);await ctx.plugin(AgentLoop,{agents:[]});
  ctx.provide('agentDefaultModel',{currentSelection:()=>({provider:'synthetic-local-only',model:'deterministic-fixture'})});
  class SyntheticAdapter extends LlmAdapter{

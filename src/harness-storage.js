@@ -7,7 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
 import {zstdDecompressSync} from 'node:zlib';
 import {z} from 'zod';
-const ASAR='/Applications/DeepSeek Harness.app/Contents/Resources/app.asar';
+import {desktopArchive} from './desktop-runtime.js';
 const PACKAGES=['@deepseek-ai/dsh-session-format-v0-to-v1','@deepseek-ai/dsh-session-format-v1-to-v2','@deepseek-ai/dsh-session-format-v2-to-v3','@deepseek-ai/dsh-session-format-v3-to-v4'];
 const helper=fileURLToPath(new URL('../scripts/read-harness-storage.py',import.meta.url));
 const error=()=>Object.assign(new Error('Harness persisted snapshot is unavailable.'),{code:'HARNESS_UNAVAILABLE'});
@@ -37,12 +37,12 @@ async function openCodecs(){
   // Electron virtualizes fs paths ending in .asar. Read the trusted archive's
   // physical header through its original fs, without changing global ASAR state.
   const archiveOpen=process.versions.electron?createRequire(import.meta.url)('original-fs').promises.open:open;
-  archive=await archiveOpen(ASAR,'r');const first=Buffer.alloc(16);await archive.read(first,0,16,0);const headerSize=first.readUInt32LE(4),jsonSize=first.readUInt32LE(12);if(jsonSize<2||jsonSize>32*1024*1024)throw error();
+  const ASAR=desktopArchive();archive=await archiveOpen(ASAR,'r');const first=Buffer.alloc(16);await archive.read(first,0,16,0);const headerSize=first.readUInt32LE(4),jsonSize=first.readUInt32LE(12);if(jsonSize<2||jsonSize>32*1024*1024)throw error();
   const header=Buffer.alloc(jsonSize);const read=await archive.read(header,0,jsonSize,16);if(read.bytesRead!==jsonSize)throw error();const tree=JSON.parse(header.toString('utf8')),start=8+headerSize;
   const lookup=path=>path.split('/').reduce((node,part)=>node?.files?.[part],tree);
   async function bytes(path,node=lookup(path)){if(!node||node.link||!Number.isSafeInteger(node.size)||node.size<0||node.size>16*1024*1024)throw error();if(node.unpacked)return readFile(`${ASAR}.unpacked/${path}`);const value=Buffer.alloc(node.size);if((await archive.read(value,0,value.length,start+Number(node.offset))).bytesRead!==value.length)throw error();return value;}
   const done=new Set();let selectedSdk;
-  function admitSdk(version){if(!['0.2.1-rc.2','0.2.1-rc.3','0.2.1-rc.4','0.2.1-rc.5','0.2.2-rc.1'].includes(version)||selectedSdk&&version!==selectedSdk)throw error();selectedSdk??=version;}
+  function admitSdk(version){if(!['0.2.1-rc.2','0.2.1-rc.3','0.2.1-rc.4','0.2.1-rc.5','0.2.2-rc.1','0.3.0-rc.4','0.3.0-rc.5','0.4.0-rc.1','0.4.0-rc.2','0.4.1-alpha.1'].includes(version)||selectedSdk&&version!==selectedSdk)throw error();selectedSdk??=version;}
   async function copyTree(path,node){const destination=resolve(temporary,path.slice(4));if(!destination.startsWith(temporary+sep)||node.link)throw error();if(node.files){if(node.files['package.json']){const pkg=JSON.parse((await bytes(path+'/package.json')).toString('utf8'));if(typeof pkg.name==='string'&&pkg.name.startsWith('@deepseek-ai/dsh-'))admitSdk(pkg.version);}await mkdir(destination,{recursive:true});for(const[name,child]of Object.entries(node.files))await copyTree(path+'/'+name,child);}else{await mkdir(dirname(destination),{recursive:true});await writeFile(destination,await bytes(path,node));}}
   async function copyPackage(name){if(done.has(name))return;done.add(name);const path='dsh/node_modules/'+name,node=lookup(path);if(!node)throw error();const pkg=JSON.parse((await bytes(path+'/package.json')).toString('utf8'));if(name.startsWith('@deepseek-ai/dsh-'))admitSdk(pkg.version);await copyTree(path,node);for(const dependency of Object.keys({...pkg.dependencies,...pkg.peerDependencies})){if(pkg.peerDependenciesMeta?.[dependency]?.optional&&!Object.hasOwn(pkg.dependencies??{},dependency))continue;if(!lookup(path+'/node_modules/'+dependency))await copyPackage(dependency);}}
   for(const name of PACKAGES)await copyPackage(name);await writeFile(join(temporary,'package.json'),'{"private":true,"type":"module"}');
@@ -83,6 +83,22 @@ function cachedTitle(header,current,legacy){
 }
 function fold(header,events){const values={title:null,workingDirectory:header.cwd??null,agentPreset:header.agentPreset??null};for(const event of events){if(event.type==='session/title'&&typeof event.data?.title==='string')values.title=event.data.title;if(event.type==='working-directory/change'&&typeof event.data?.cwd==='string')values.workingDirectory=event.data.cwd;if(event.type==='todo/write'&&Array.isArray(event.data?.todos))values.todos=event.data.todos;if(event.type==='agent-preset/selected'&&typeof event.data?.agentPreset==='string')values.agentPreset=event.data.agentPreset;}return values;}
 
+// Only follow registered IDs. v3 owns its primary local directory through
+// the first environment resource, so later resources never grant access.
+function storedWorkspacePath(document, id) {
+  const {workspaces, environments} = document.tables;
+  if (!Object.hasOwn(workspaces, id)) return;
+  const row = workspaces[id];
+  if (!row || typeof row !== 'object') return;
+  if (document.unit.version === 2) return row.path;
+  if (document.unit.version !== 3 || !environments) return;
+  const env = row.defaultEnvironmentId;
+  if (typeof env !== 'string' || !env || !Object.hasOwn(environments, env)) return;
+  const resources = environments[env]?.resources;
+  if (!Array.isArray(resources) || resources[0]?.kind !== 'dir') return;
+  return resources[0].path;
+}
+
 export function createHarnessStorage({dshHome,extraWorkspaces=[]}={}){
  if(typeof dshHome!=='string'||!isAbsolute(dshHome)||resolve(dshHome)!==dshHome||dshHome.includes('\0'))throw error();
  const parsedExtras=extraWorkspaceSchema.safeParse(extraWorkspaces);if(!parsedExtras.success)throw error();const extras=parsedExtras.data;if(new Set(extras.map(item=>item.workspaceId)).size!==extras.length||new Set(extras.map(item=>item.path)).size!==extras.length)throw error();
@@ -93,8 +109,10 @@ export function createHarnessStorage({dshHome,extraWorkspaces=[]}={}){
   if(closed||!Object.hasOwn(methods,method))throw error();const result=methods[method].safeParse(args);if(!result.success)throw error();const input=result.data;
   if(method==='pluginInventory/list')return readStorage(dshHome,'plugins');
   if(method==='workspace/baseline'){
-   const stored=await readStorage(dshHome,'workspaces'),document=stored.document;if(document?.unit?.name!=='workspace'||document.unit.version!==2||!record(document.global)||!Array.isArray(document.global.workspaceIds)||!record(document.tables?.workspaces)||document.global.pendingMutation!==undefined)throw error();
-   const items=document.global.workspaceIds.map(workspaceId=>{const row=document.tables.workspaces[workspaceId];if(typeof workspaceId!=='string'||!record(row)||typeof row.path!=='string'||!isAbsolute(row.path)||resolve(row.path)!==row.path||typeof row.title!=='string'||!Array.isArray(row.sessionIds)||!row.sessionIds.every(id=>typeof id==='string'))throw error();return{workspaceId,path:row.path,title:row.title,sessionIds:row.sessionIds,taskAvailable:true,createdAt:Date.parse(row.createdAt),updatedAt:Date.parse(row.updatedAt)};});
+   const stored=await readStorage(dshHome,'workspaces'),document=stored.document;if(document?.unit?.name!=='workspace'||![2,3].includes(document.unit.version)||!record(document.global)||!Array.isArray(document.global.workspaceIds)||!record(document.tables?.workspaces)||document.global.pendingMutation!==undefined)throw error();
+   if(new Set(document.global.workspaceIds).size!==document.global.workspaceIds.length)throw error();
+   const items=document.global.workspaceIds.map(workspaceId=>{const source=document.tables.workspaces[workspaceId];
+    const row=record(source)?{...source,path:storedWorkspacePath(document,workspaceId)}:null;if(typeof workspaceId!=='string'||!record(row)||typeof row.path!=='string'||!isAbsolute(row.path)||resolve(row.path)!==row.path||typeof row.title!=='string'||!Array.isArray(row.sessionIds)||!row.sessionIds.every(id=>typeof id==='string'))throw error();return{workspaceId,path:row.path,title:row.title,sessionIds:row.sessionIds,taskAvailable:true,createdAt:Date.parse(row.createdAt),updatedAt:Date.parse(row.updatedAt)};});
    for(const root of stored.virtual??[]){if(!['memory','skills'].includes(root.name)||root.path!==join(dshHome,root.name))throw error();items.push({workspaceId:'harness-'+root.name,path:root.path,title:'Harness '+root.name,sessionIds:[],taskAvailable:false,createdAt:0,updatedAt:0});}
    const ids=new Set(items.map(item=>item.workspaceId));for(const extra of extras){if(ids.has(extra.workspaceId)||await realpath(extra.path)!==extra.path||!(await stat(extra.path)).isDirectory())throw error();ids.add(extra.workspaceId);items.push({...extra,sessionIds:[],taskAvailable:false});}
    return{items,archivedSessionIds:document.global.archivedSessionIds??[],pinnedSessionIds:document.global.pinnedSessionIds??[],snapshot:'persisted_storage_only'};

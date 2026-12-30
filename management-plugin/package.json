@@ -1,12 +1,12 @@
 {
   "name": "@oxmumu3/dot-dsh-management",
-  "version": "0.6.0-preview.25",
+  "version": "0.6.0-preview.27",
   "description": "DSH 原生 Dot 连接管理页：访问记录、独立任务与连接控制",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=22.15",
-    "dsh": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1"
+    "dsh": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2 || 0.4.1-alpha.1"
   },
   "exports": {
     ".": "./index.js",
@@ -34,11 +34,11 @@
     "playwright-core": "1.64.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.0.5 || ~4.1.0",
-    "@deepseek-ai/dsh-typert-protocol": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-session": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-approval": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-user-questions": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1"
+    "@deepseek-ai/cordis": "~4.0.5 || ~4.1.0 || 4.2.1 || 4.3.0 || 4.3.1-alpha.1",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2 || 0.4.1-alpha.1",
+    "@deepseek-ai/dsh-client-ui-session": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2 || 0.4.1-alpha.1",
+    "@deepseek-ai/dsh-client-ui-approval": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2 || 0.4.1-alpha.1",
+    "@deepseek-ai/dsh-client-ui-user-questions": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2 || 0.4.1-alpha.1"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-client-ui-session": {

@@ -4,6 +4,11 @@ name: Validate or publish npm release
 on:
   workflow_dispatch:
     inputs:
+      expected_sha:
+        description: Reviewed sha256 digest from the independent validation run. Required to publish.
+        type: string
+        required: false
+        default: ''
       publish:
         description: Publish the validated tarball to npm (requires configured Trusted Publisher).
         type: boolean
@@ -46,10 +51,10 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - &a1
-        name: Use Node 24.22.1
+        name: Use Node 24.22.3
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: 24.22.1
+          node-version: 24.22.3
           package-manager-cache: false
       - &a2
         name: Use npm 11.15.0
@@ -116,6 +121,14 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as output:output.write('sha256='+digest+'\n')
           print(json.dumps(manifest))
           PY
+      - name: Require the exact independently reviewed tarball digests before publication
+        if: inputs.publish
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          SHA256: ${{ steps.pack.outputs.sha256 }}
+        run: |-
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{64}$ && "$EXPECTED_SHA" == "$SHA256" ]] || { echo "::error::Unexpected sha256 digest"; exit 1; }
       - name: Scan release tarball against private denylist secret
         env:
           PUBLIC_DENYLIST_REGEX: ${{ secrets.PUBLIC_DENYLIST_REGEX }}

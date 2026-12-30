@@ -1,3 +1,4 @@
+import {nativeRuntime} from '../scripts/sdk-runtime.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -35,19 +36,20 @@ for(const {lateReply,allow,legacy=false} of [{lateReply:false,allow:true},{lateR
  const bundleRequire=name=>{
   if(name==='@deepseek-ai/cordis')return cordis;
   if(name==='@deepseek-ai/dsh-client-store')return store;
-  if(name==='@deepseek-ai/dsh-client-ui-slots')return slots;
+  if(name==='@deepseek-ai/dsh-client-ui-slots'||name==='@deepseek-ai/dsh-client-ui-slots/client')return clientSlots;
   if(name==='react'||name==='react/jsx-runtime')return rootRequire(name);
-  if(name==='@deepseek-ai/dsh-client-ui-primitives')return new Proxy({},{get(){return()=>{throw new Error('This SDK fixture never renders a presentation component');};}});
+  if(name==='@deepseek-ai/dsh-client-ui-primitives'||name==='@deepseek-ai/dsh-client-ui-primitives/client')return new Proxy({},{get(){return()=>{throw new Error('This SDK fixture never renders a presentation component');};}});
   throw new Error('Unconfigured SDK bundle import: '+name);
  };
  const clientModule=async name=>{captured=undefined;const file=join(packageDir(name),'lib/client.js');vm.runInThisContext(await readFile(file,'utf8'),{filename:file});assert.equal(captured?.id,name);return captured.factory(bundleRequire);};
+ const clientSlots=typeof slots.standardHookPropName==='function'?slots:await clientModule('@deepseek-ai/dsh-client-ui-slots');
  const [uiSessionModule,uiApprovalModule,uiQuestionsModule]=await Promise.all(['@deepseek-ai/dsh-client-ui-session','@deepseek-ai/dsh-client-ui-approval','@deepseek-ai/dsh-client-ui-user-questions'].map(clientModule));
  const host=new Context(),client=new Context(),scratch=await mkdtemp(join(tmpdir(),'dot-native-human-sdk-'));
  let agentHandle,worker;const clientScopes=new Map();
  t.after(async()=>{worker?.close();await agentHandle?.dispose();for(const scoped of clientScopes.values())await scoped.fiber.dispose();await client.fiber.dispose();await host.fiber.dispose();await rm(scratch,{recursive:true,force:true});});
  let networkCalls=0;t.mock.method(globalThis,'fetch',()=>{networkCalls++;throw new Error('External network disabled in actual SDK interaction fixture');});
- await host.plugin(SystemPrompt,{includeHarnessIdentity:false,includeRuntimeContext:false});await host.plugin(llm.default);await host.plugin(Sessions);await host.plugin(Projections);await host.plugin(Tools,sdk==='0.2.2-rc.1'?undefined:{mode:'native'});
- if(sdk==='0.2.2-rc.1')await host.plugin(await load('@deepseek-ai/dsh-tool-executor-native'));
+ await host.plugin(SystemPrompt,{includeHarnessIdentity:false,includeRuntimeContext:false});await host.plugin(llm.default);
+ for(const [plugin,options]of await nativeRuntime({version:sdk,load,require,Tools,Sessions,Projections}))await host.plugin(plugin,options);
  await host.plugin(Agents);await host.plugin(AgentLoop,{agents:[]});await host.plugin(approval.default);await host.plugin(questions.default);await host.plugin(askTool,legacy?undefined:{mode:'timed',timeout:lateReply?1:-1});
  host.on('tools/pre-execute',()=>({kind:'allow'}));
  let modelCalls=0,toolBodies=0;
@@ -83,14 +85,15 @@ for(const {lateReply,allow,legacy=false} of [{lateReply:false,allow:true},{lateR
  let offered,commandIndex=0;const reports=[],token='synthetic-sdk-claim-token-0123456789',lease='synthetic-sdk-lease-token-0123456789';
  worker=createNativeWorker({remote,uiSession,location:{protocol:'dsh-app:',hostname:'app'},timeoutMs:3000,overview:async()=>({ok:true,value:{native_control:offered?{command_id:offered.command_id,claim_token:token}:null,native_worker_url:'http://127.0.0.1:12345/native/'}}),fetchImpl:async(url,options)=>{const body=JSON.parse(options.body);if(url.endsWith('/claim')){const command=offered;offered=undefined;return{ok:true,json:async()=>({result:{command,lease_token:lease,expires_at:new Date(Date.now()+5000).toISOString()}})};}reports.push(body.result);return{ok:true,json:async()=>({result:{accepted:true}})};}});
  let continuationCallIds=[];const command=async(action,extra={})=>{offered={command_id:'sdk_command_'+(++commandIndex),action,job_id:'native_sdk_job',workspace_id:'sdk-workspace',session_id:sessionId,request_id:requestId,continuation_call_ids:continuationCallIds,...extra};await worker.poll();assert.equal(reports.at(-1)?.ok,true,JSON.stringify(reports.at(-1)));return reports.at(-1);};
+ const pending=()=>uiSession.pendingInteractions!==undefined?uiSession.pendingInteractions.getSnapshot().get(sessionId):uiSession.sessionStatus.getSnapshot().get(sessionId)?.pendingInteraction;
  const until=async predicate=>{const end=Date.now()+5000;for(;;){const value=predicate();if(value)return value;if(Date.now()>=end)throw new Error('Actual SDK task did not reach pending: '+JSON.stringify({status:agent.status,modelCalls,pending:[...uiSession.sessionStatus.getSnapshot()].map(([id,s])=>({id,kind:s.pendingInteraction?.kind})),events:agent.session.snapshotEvents().map(e=>({type:e.type,data:e.type==='turn/end'||e.type==='tool/result'?e.data:undefined}))}));await new Promise(r=>setTimeout(r,5));}};
  agent.followup(createUserMessage({source:{kind:'user',rpcId:requestId},content:[{type:'text',text:'Run the synthetic question, one-operation approval, then return the final result.'}]}));
- await until(()=>uiSession.sessionStatus.getSnapshot().get(sessionId)?.pendingInteraction?.kind==='question');if(legacy)assert.equal(uiSession.sessionStatus.getSnapshot().get(sessionId).pendingInteraction.callId,undefined);
+ await until(()=>pending()?.kind==='question');if(legacy)assert.equal(pending().callId,undefined);
  const first=await command('inspect');assert.equal(first.interactions.length,1);assert.equal(first.interactions[0].kind,'question');assert.equal(agent.status,'running');assert.equal(toolBodies,0);assert.deepEqual(catalog.ids,[]);publishBackground();
- if(lateReply){await until(()=>agent.status==='idle'&&uiSession.sessionStatus.getSnapshot().get(sessionId)?.pendingInteraction?.getSnapshot?.().state==='continued');const waiting=await command('inspect');assert.equal(waiting.interactions[0].state,'continued');assert.equal(waiting.events.at(-1).type,'turn/end');assert.equal(waiting.user_question_count,1);}
+ if(lateReply){await until(()=>agent.status==='idle'&&pending()?.getSnapshot?.().state==='continued');const waiting=await command('inspect');assert.equal(waiting.interactions[0].state,'continued');assert.equal(waiting.events.at(-1).type,'turn/end');assert.equal(waiting.user_question_count,1);}
  const answer=await command('answer_question',{interaction:first.interactions[0],interaction_request_id:'sdk_answer',answers:[{id:'format',selected:['JSON']}]});assert.equal(answer.interaction_result.outcome,'applied');
  if(lateReply){continuationCallIds=['sdk-question-call'];assert.ok(answer.events.some(event=>event.source_kind==='user-question-reply'&&event.source_call_id==='sdk-question-call'&&event.turn>first.interactions[0].turn));}
- await until(()=>uiSession.sessionStatus.getSnapshot().get(sessionId)?.pendingInteraction?.kind==='approval');
+ await until(()=>pending()?.kind==='approval');
  const second=await command('inspect');assert.equal(second.interactions[0].kind,'approval');assert.equal(toolBodies,0);
  const decide=await command('decide_approval',{interaction:second.interactions[0],interaction_request_id:'sdk_decision',decision:allow?'allow_once':'deny'});assert.equal(decide.interaction_result.outcome,'applied');
  await until(()=>agent.status==='idle');const finished=await command('inspect');assert.equal(finished.events.at(-1).type,'turn/end');assert.equal(finished.events.at(-1).reason,'completed');assert.ok(finished.events.some(event=>event.type==='assistant/message'&&event.text.includes('Synthetic human-controlled task completed')));assert.equal(toolBodies,allow?1:0);assert.equal(modelCalls,lateReply?4:3);assert.equal(networkCalls,0);assert.equal(agent.session.snapshotEvents().find(event=>event.type==='approval/decided').data.outcome,allow?'allowed-once':'rejected');

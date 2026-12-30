@@ -1,12 +1,12 @@
 {
   "name": "dot-dsh-connector",
-  "version": "0.6.0-preview.25",
+  "version": "0.6.0-preview.27",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "dot-dsh-connector",
-      "version": "0.6.0-preview.25",
+      "version": "0.6.0-preview.27",
       "license": "MIT",
       "dependencies": {
         "@modelcontextprotocol/sdk": "1.32.1",
@@ -23,11 +23,11 @@
         "react-test-renderer": "18.2.0"
       },
       "engines": {
-        "dsh": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1",
-        "node": ">=22.15"
+        "node": ">=22.15",
+        "dsh": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2 || 0.4.1-alpha.1"
       },
       "peerDependencies": {
-        "@deepseek-ai/dsh-llm": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1"
+        "@deepseek-ai/dsh-llm": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.1-rc.4 || 0.2.1-rc.5 || 0.2.2-rc.1 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2 || 0.4.1-alpha.1"
       },
       "peerDependenciesMeta": {
         "@deepseek-ai/dsh-llm": {

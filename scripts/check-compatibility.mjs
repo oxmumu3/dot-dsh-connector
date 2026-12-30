@@ -31,7 +31,7 @@ export async function validateCompatibility({root=defaultRoot,official,desktop}=
  assert.equal(pkg.engines.dsh,range);assert.equal(native.engines.dsh,range);assert.equal(pkg.peerDependencies['@deepseek-ai/dsh-llm'],range);
  assert.equal(native.peerDependencies['@deepseek-ai/dsh-typert-protocol'],range);
  for(const [name,value]of Object.entries(native.peerDependencies))if(name.startsWith('@deepseek-ai/dsh-'))assert.equal(value,range,'Unverified SDK peer '+name);
- assert.equal(native.peerDependencies['@deepseek-ai/cordis'],'~4.0.5 || ~4.1.0');
+ assert.equal(native.peerDependencies['@deepseek-ai/cordis'],'~4.0.5 || ~4.1.0 || 4.2.1 || 4.3.0 || 4.3.1-alpha.1');
  assert.equal(native.dependencies['@deepseek-ai/dsh-typert-protocol'],undefined,'Host must supply the matching protocol peer');
  for(const value of [lock,shrink]){assert.equal(value.version,pkg.version);assert.equal(value.packages[''].version,pkg.version);assert.equal(value.packages[''].engines.dsh,range);assert.equal(value.packages[''].peerDependencies['@deepseek-ai/dsh-llm'],range);}
  const versions=Array.isArray(official?.versions)?official.versions:Object.keys(official?.versions??{}),latest=official?.['dist-tags']?.latest;

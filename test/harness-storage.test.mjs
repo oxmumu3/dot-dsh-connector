@@ -135,3 +135,25 @@ test('extra workspace inputs reject foreign fields, duplicate ids or paths, sess
  const collision=create({dshHome:f.home,extraWorkspaces:[{...base,workspaceId:'w1'}]});t.after(()=>collision.close());await assert.rejects(collision.rpc('workspace/baseline',{}));
  const linked=join(f.home,'linked-skill');await symlink(join(f.home,'skills'),linked);const noncanonical=create({dshHome:f.home,extraWorkspaces:[{...base,path:linked}]});t.after(()=>noncanonical.close());await assert.rejects(noncanonical.rpc('workspace/baseline',{}));
 });
+
+test('v3 storage preserves IDs and selects only the current primary directory', async t=>{
+ const home=await realpath(await mkdtemp(join(tmpdir(),'connector-v3-')));
+ t.after(()=>rm(home,{recursive:true,force:true}));
+ await mkdir(join(home,'storages'));
+ const d={unit:{name:'workspace',version:3},global:{workspaceIds:['w']},tables:{
+  workspaces:{w:{path:'/stale',title:'Fixture',sessionIds:['s1'],defaultEnvironmentId:'e',createdAt:'2026-11-01T00:00:00Z',updatedAt:'2026-11-01T00:01:00Z'}},
+  environments:{e:{resources:[{kind:'dir',path:home},{kind:'dir',path:'/unused'}]}}
+ }};
+ const app=create({dshHome:home});
+ const load=async()=>{await writeFile(join(home,'storages/workspace.json'),JSON.stringify(d));return app.rpc('workspace/baseline',{})};
+ const result=await load();
+ assert.equal(result.items[0].path,home);assert.equal(result.items[0].workspaceId,'w');
+ assert.deepEqual(result.items[0].sessionIds,['s1']);
+ d.tables.environments.e.resources[0].kind='ssh';
+ await assert.rejects(load(),{code:'HARNESS_UNAVAILABLE'});
+ delete d.tables.environments.e;
+ await assert.rejects(load(),{code:'HARNESS_UNAVAILABLE'});
+ d.unit.version=4;
+ await assert.rejects(load(),{code:'HARNESS_UNAVAILABLE'});
+ await app.close();
+});

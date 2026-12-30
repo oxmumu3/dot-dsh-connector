@@ -33,12 +33,27 @@ test('startup abort rolls back a late public SDK result before state or listener
  const pending=launchIsolatedHost({config:f.config,mode:'synthetic',signal:controller.signal});let timer;if(process.env.DSH_TEST_SDK_ROOT)controller.abort();else timer=setTimeout(()=>controller.abort(),10);t.after(()=>clearTimeout(timer));
  await assert.rejects(pending,error=>error.code==='ABORTED');await assert.rejects(access(f.config.stateDir));
 });
-test('public API-key adapter supports explicit fixed-endpoint options without mounting or resolving a key',async t=>{
+test('public API-key adapter supports explicit fixed-endpoint options without resolving a key',async t=>{
  const {openPublicSdk}=await api();const sdk=await openPublicSdk({realProvider:true});t.after(()=>sdk.close());const require=createRequire(join(sdk.root,'package.json'));
  const adapter=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-llm-deepseek-api-key')).href);assert.equal(typeof adapter.apply,'function');assert.equal(adapter.default,undefined);
  const {createLaunchEnvironmentSnapshot,launchEnvironmentOf}=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-launch-environment')).href);
  const snapshot=createLaunchEnvironmentSnapshot([{source:'process',values:{DOT_DSH_MODEL_NEW_KEY:'synthetic-value-only'}}]);assert.equal(launchEnvironmentOf({get:()=>snapshot}),snapshot);assert.equal(snapshot.get('DEEPSEEK_API_KEY'),undefined);assert.equal(snapshot.get('DEEPSEEK_BASE_URL'),undefined);assert.equal(snapshot.get('DOT_DSH_MODEL_NEW_KEY').value,'synthetic-value-only');
- let environmentReads=0;const options=adapter.resolveAdapterOptions({baseURL:'https://api.deepseek.com/anthropic',apiKeyEnv:'DOT_DSH_MODEL_NEW_KEY'},{get(){environmentReads++;throw new Error('No fallback environment reads allowed');}});
+ let environmentReads=0,options;
+ const explicit={baseURL:'https://api.deepseek.com/anthropic',apiKeyEnv:'DOT_DSH_MODEL_NEW_KEY'};
+ const denyEnvironment={get(){environmentReads++;throw new Error('No fallback environment reads allowed');}};
+ if(require('@deepseek-ai/dsh-tools/package.json').version.startsWith('0.2.')){
+  options=adapter.resolveAdapterOptions(explicit,denyEnvironment);
+ }else{
+  const load=name=>import(pathToFileURL(require.resolve(name)).href);
+  const [{Context},{default:Llm}]=await Promise.all(['@deepseek-ai/cordis','@deepseek-ai/dsh-llm'].map(load));
+  const ctx=new Context();t.after(()=>ctx.fiber.dispose());
+  ctx.provide('launchEnvironment',denyEnvironment);
+  ctx.provide('deepseekAuth',{connect(kind,provider,read){
+   assert.equal(kind,'api-key');assert.equal(provider,'deepseek-official');
+   const route=read();options={baseURL:route.baseURL,apiKeyEnv:route.reference};return()=>{};
+  },authorize(){throw new Error('No credential access allowed');}});
+  await ctx.plugin(Llm);await ctx.plugin(adapter,explicit);
+ }
  assert.equal(options.baseURL,'https://api.deepseek.com/anthropic');assert.equal(options.apiKeyEnv,'DOT_DSH_MODEL_NEW_KEY');assert.equal(environmentReads,0);
 });
 test('synthetic standalone host runs production bridge/core/executor and actual AgentLoop without network',async t=>{

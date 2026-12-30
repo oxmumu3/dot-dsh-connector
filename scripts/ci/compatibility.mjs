@@ -1,3 +1,4 @@
+import {runtimeDependencies} from '../sdk-runtime.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir,realpath,mkdtemp} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
@@ -14,7 +15,7 @@ const contracts=['dsh-agent','dsh-agent-loop','dsh-system-prompt','dsh-tools','d
 const interactionContracts=['dsh-client-store','dsh-client-ui-slots','dsh-client-ui-session','dsh-client-ui-approval','dsh-client-ui-user-questions','dsh-api-session-controller','dsh-user-approval','dsh-user-questions','dsh-tool-ask-user'];
 export function assertSdk(version,manifest){assert.ok(manifest.verifiedSdks.includes(version)&&/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version),'unverified SDK: '+version);return version;}
 export function workflowMatrix(manifest){assert.ok(manifest.verifiedSdks.length>0&&manifest.verifiedSdks.length<=12);assert.equal(new Set(manifest.verifiedSdks).size,manifest.verifiedSdks.length);return{sdk:manifest.verifiedSdks.map(version=>assertSdk(version,manifest))};}
-export function carrierDependencies(version,manifest,host=false){assertSdk(version,manifest);return{...Object.fromEntries([...contracts,...interactionContracts].map(name=>['@deepseek-ai/'+name,version])),...version==='0.2.2-rc.1'?{'@deepseek-ai/dsh-tool-executor-native':version}:{},'@deepseek-ai/cordis':sdkCordisVersion(version),zod:'4.6.7','@modelcontextprotocol/sdk':'1.32.1','playwright-core':'1.64.1',react:'18.2.0',zustand:'4.5.7',immer:'10.1.1',...host?{'@deepseek-ai/dsh':version,pnpm:'11.28.5'}:{}};}
+export function carrierDependencies(version,manifest,host=false){assertSdk(version,manifest);return{...Object.fromEntries([...contracts,...interactionContracts].map(name=>['@deepseek-ai/'+name,version])),...Object.fromEntries(runtimeDependencies(version,true).map(name=>[name,version])),'@deepseek-ai/cordis':sdkCordisVersion(version),zod:'4.6.7','@modelcontextprotocol/sdk':'1.32.1','playwright-core':'1.64.1',react:'18.2.0',zustand:'4.5.7',immer:'10.1.1',...host?{'@deepseek-ai/dsh':version,pnpm:'11.28.5'}:{}};}
 export function cleanEnvironment(home,source=process.env){return{PATH:source.PATH??'/usr/bin:/bin:/usr/sbin:/sbin',HOME:home,XDG_CONFIG_HOME:join(home,'.config'),XDG_DATA_HOME:join(home,'.local/share'),DSH_HOME:join(home,'dsh'),DSH_AGENTS_HOME:join(home,'agents'),TMPDIR:tmpdir(),LANG:'en_US.UTF-8',CI:'true',DSH_TELEMETRY_DISABLED:'1',NPM_CONFIG_USERCONFIG:join(home,'empty.npmrc'),NPM_CONFIG_CACHE:join(home,'npm-cache')};}
 async function carrier(rootPath,version,manifest){
  const directory=await realpath(rootPath);
@@ -49,7 +50,7 @@ export async function main(args=process.argv.slice(2)){
  if(command==='test'){
   assert.ok(options_.official,'An exact discovery snapshot is required');
   const official=JSON.parse(await readFile(options_.official,'utf8'));await validateCompatibility({root,official});
-  const result=await run('python3',[join(root,'scripts/ci/run-sandbox.py'),'--sdk',options_.sdk,'--carrier',directory,'--out',out,'--node',process.execPath,'--official',resolve(options_.official)],{cwd:root,timeout:240000,maxBuffer:2*1024*1024});process.stdout.write(result.stdout);return;
+  const result=await run('python3',['-B',join(root,'scripts/ci/run-sandbox.py'),'--sdk',options_.sdk,'--carrier',directory,'--out',out,'--node',process.execPath,'--official',resolve(options_.official)],{cwd:root,timeout:240000,maxBuffer:2*1024*1024});process.stdout.write(result.stdout);return;
  }
  if(command==='host'){
   assert.equal(process.platform,'darwin','Official Host smoke requires macOS, not a simulated Desktop preflight');

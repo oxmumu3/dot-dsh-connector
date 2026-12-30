@@ -4,11 +4,11 @@
 [![GitHub stars](https://img.shields.io/github/stars/oxmumu3/dot-dsh-connector?style=flat-square&color=eab308)](https://github.com/oxmumu3/dot-dsh-connector/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
-`0.6.0-preview.25` 已发布到 npm `latest`，新增在 Dot 回答原生追问和逐次批准／拒绝操作的工具。旧连接需实际发现两个新工具才可使用；本轮已验证真实 Harness 问答和本机完整 MCP 链路，旧 Dot 工具目录刷新仍待验收。[新能力说明](docs/remote-interactions.md)。
+`0.6.0-preview.25` 新增在 Dot 回答原生追问和逐次批准／拒绝操作的工具。旧连接需实际发现两个新工具才可使用；本轮已验证真实 Harness 问答和本机完整 MCP 链路，旧 Dot 工具目录刷新仍待验收。[新能力说明](docs/remote-interactions.md)。
 
 设计思考与生态复盘：[《DeepSeek Harness 要走向极客玩具还是大众普惠？》](https://mp.weixin.qq.com/s/RIAYNqo8OsUVx2JpR8MPyA)
 
-当前版本 `0.6.0-preview.25` 已发布到 npm `latest`，兼容官方 Harness Desktop `0.2.2-rc.1`，并保留 `0.2.1-rc.2` / `rc.3` / `rc.4` / `rc.5`。此前的连接、任务与持久会话读取修复继续保留；实测范围见[验收记录](docs/verification.md)。
+`0.6.0-preview.27` 适配官方 Harness Desktop `0.4.0-rc.1` 和 `0.4.0-rc.2` 的工作区目录。预检和解压时禁写内置 Python 字节码缓存，避免更改应用包。实验版 `0.4.1-alpha.1` 仅验证 CLI 和 SDK。此前的连接、任务与持久会话读取修复继续保留；实测范围见[验收记录](docs/verification.md)。
 
 让你的 Dot 读取 DeepSeek Harness 项目、查看已保存的会话，并给 Harness 派任务、继续任务、查看结果。任务使用你当前 Harness 的模型、工具和审批设置，可以修改项目文件、运行命令。
 
@@ -53,7 +53,7 @@ Harness 需要保持运行，关闭「Dot 连接」页面不会停止后台连�
 
 ## 使用条件
 
-- 当前支持 macOS 的 DeepSeek Harness Desktop，已验证 `0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5` 和 `0.2.2-rc.1`；实际验收范围见版本记录。标准原生安装复用 Harness 自带运行时，无需另装全局 Node 或 Python。
+- 当前支持 macOS 的 DeepSeek Harness Desktop，已验证 `0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5` 、`0.2.2-rc.1`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-rc.1` 和 `0.4.0-rc.2`。实际验收范围见版本记录。标准原生安装复用 Harness 自带运行时，无需另装全局 Node 或 Python。
 - 使用自己的、具备 Dot、Tunnel 与自定义工具权限的 OpenAI 账号。账号资格由官方决定，插件不能替账号开通这些能力。
 - Harness 至少有一个已登记的真实项目，并有可用的模型与工具。没有项目时按插件提示选择文件夹。
 - 每个连接只服务其所有者。普通文件和已保存会话可以读取；凭据文件排除在读取范围外。文本脱敏尽力处理，不承诺识别全部敏感内容。

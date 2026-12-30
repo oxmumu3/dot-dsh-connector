@@ -10,6 +10,6 @@ try{
  assert.equal(lookupCalled,true);
  assert.ok(['EPERM','EACCES','ENETUNREACH','EHOSTUNREACH'].includes(code),'Missing hard non-loopback denial: '+code);
  const python='import socket,errno,json\ns=socket.socket();s.settimeout(1)\ntry:\n s.connect(("192.0.2.1",443));raise AssertionError("Child escaped network isolation")\nexcept OSError as e:\n assert e.errno in (errno.EPERM,errno.EACCES,errno.ENETUNREACH,errno.EHOSTUNREACH),str(e)\n print(json.dumps({"denied":True,"errno":e.errno}))\nfinally:\n s.close()';
- const child=await new Promise((resolve,reject)=>execFile('python3',['-I','-S','-c',python],{env:{PATH:process.env.PATH,HOME:process.env.HOME},timeout:3000,maxBuffer:65536},(error,stdout)=>error?reject(error):resolve(JSON.parse(stdout))));assert.equal(child.denied,true);
+ const child=await new Promise((resolve,reject)=>execFile('python3',['-I','-S','-B','-c',python],{env:{PATH:process.env.PATH,HOME:process.env.HOME},timeout:3000,maxBuffer:65536},(error,stdout)=>error?reject(error):resolve(JSON.parse(stdout))));assert.equal(child.denied,true);
  console.log(JSON.stringify({platform:process.platform,loopback:true,loopbackListenAddress:server.address().address,nonLoopbackDenied:true,denial:code,customLookupDenied:true,nonNodeChildDenied:true,childErrno:child.errno,desktopOnboardingVerified:false}));
 }finally{await new Promise(resolve=>server.close(resolve));}

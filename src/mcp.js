@@ -37,7 +37,7 @@ export function createMcpServer({ call, harnessRead = false, harnessExecution = 
   if (typeof call !== 'function' || typeof harnessRead !== 'boolean' || typeof harnessExecution !== 'boolean'||typeof fixtureTasks!=='boolean'||!fixtureTasks&&!harnessRead&&!harnessExecution) throw new Error('Invalid connector configuration.');
   // Twenty bounded question answers can contain up to twelve selected labels each.
   // All registered schemas remain strict; transport byte limits remain unchanged.
-  const server = new McpServer({ name: 'dot-dsh-connector', version: '0.6.0-preview.25' }, { maxToolInputElements: 512 });
+  const server = new McpServer({ name: 'dot-dsh-connector', version: '0.6.0-preview.27' }, { maxToolInputElements: 512 });
   const selected=[...fixtureTasks?definitions:[],...harnessRead?harnessDefinitions:[],...harnessExecution?nativeDefinitions:[]];
   for (const [name, description, inputSchema, mutating] of selected) {
     server.registerTool(name, {

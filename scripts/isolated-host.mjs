@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {nativeRuntime,runtimeDependencies} from './sdk-runtime.mjs';
 import {VERIFIED_SDK_VERSIONS,sdkCordisVersion} from '../management-plugin/src/compatibility.js';
 // A separate, explicitly scoped process; never boots a Desktop/Web/base profile.
 import {z} from 'zod';
@@ -16,7 +17,6 @@ import {createBridge,isValidToken} from '../src/bridge.js';
 const ASAR='/Applications/DeepSeek Harness.app/Contents/Resources/app.asar';
 const KERNEL=Object.freeze(['@deepseek-ai/cordis','@deepseek-ai/dsh-agent','@deepseek-ai/dsh-agent-loop','@deepseek-ai/dsh-system-prompt','@deepseek-ai/dsh-tools','@deepseek-ai/dsh-llm','@deepseek-ai/dsh-session','@deepseek-ai/dsh-session-projection','@deepseek-ai/dsh-agent-default-model','@deepseek-ai/dsh-launch-environment']);
 const API_ADAPTER='@deepseek-ai/dsh-llm-deepseek-api-key';
-const NATIVE_TOOL_EXECUTOR='@deepseek-ai/dsh-tool-executor-native';
 const identifier=z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
 const configuration=z.object({enabled:z.boolean().default(false),isolatedHostHome:z.string().refine(isAbsolute),publicOnlyHost:z.literal(true),principal:identifier,tokenEnv:z.string().regex(/^DOT_DSH_[A-Z0-9_]+$/),stateDir:z.string().refine(isAbsolute),port:z.number().int().min(0).max(65535).refine(port=>port===0||port>=1024).default(31470),timeoutMs:z.number().int().min(1000).max(600000).default(120000),projects:z.array(z.object({id:identifier,label:z.string().min(1).max(100),root:z.string().refine(isAbsolute),contextFiles:z.array(z.string().min(1).max(300)).min(1).max(6),principals:z.array(identifier).length(1),public:z.literal(true)}).strict()).min(1).max(10)}).strict();
 const failure=(message,code)=>Object.assign(new Error(message),{code});
@@ -29,7 +29,7 @@ export async function openPublicSdk({sdkRoot,realProvider=false}={}){
  if(sdkRoot){
   const root=resolve(sdkRoot);if(await realpath(root)!==root)throw failure('Public SDK root must be canonical','SDK_UNAVAILABLE');
   const tools=JSON.parse(await readFile(join(root,'node_modules/@deepseek-ai/dsh-tools/package.json'),'utf8'));
-  if(tools.version==='0.2.2-rc.1')roots.push(NATIVE_TOOL_EXECUTOR);
+  roots.push(...runtimeDependencies(tools.version,realProvider));
   return{root,close:async()=>{},packages:roots};
  }
  try{await stat(ASAR);}catch{throw failure('Public SDK unavailable; provide an explicit verified SDK root','SDK_UNAVAILABLE');}
@@ -53,7 +53,7 @@ export async function openPublicSdk({sdkRoot,realProvider=false}={}){
   async function copyPackage(name){
    if(done.has(name))return;done.add(name);const prefix=`dsh/node_modules/${name}`,node=lookup(prefix);if(!node)throw failure('Public SDK dependency unavailable','SDK_UNAVAILABLE');
    const pkg=JSON.parse((await bytes(`${prefix}/package.json`)).toString('utf8'));await copyTree(prefix,node);
-   if(name==='@deepseek-ai/dsh-tools'&&pkg.version==='0.2.2-rc.1')roots.push(NATIVE_TOOL_EXECUTOR);
+   if(name==='@deepseek-ai/dsh-tools')roots.push(...runtimeDependencies(pkg.version,realProvider));
    for(const dep of Object.keys({...pkg.dependencies,...pkg.peerDependencies})){
     if(pkg.peerDependenciesMeta?.[dep]?.optional&&!Object.hasOwn(pkg.dependencies??{},dep))continue;
     if(!lookup(`${prefix}/node_modules/${dep}`))await copyPackage(dep);
@@ -102,16 +102,17 @@ export async function launchIsolatedHost({config,mode='dry',apiKeyEnv,model,sdkR
   const require=createRequire(join(sdk.root,'package.json'));const sdkVersion=require('@deepseek-ai/dsh-agent/package.json').version;if(!VERIFIED_SDK_VERSIONS.includes(sdkVersion))throw failure('Public SDK version is not verified','SDK_UNAVAILABLE');for(const name of sdk.packages){const version=require(`${name}/package.json`).version;if(version!==(name==='@deepseek-ai/cordis'?sdkCordisVersion(sdkVersion):sdkVersion))throw failure('Public SDK exact version mismatch','SDK_UNAVAILABLE');}
   const load=name=>import(pathToFileURL(require.resolve(name)).href);
   const [{Context},{default:Agents},{default:AgentLoop},{default:SystemPrompt},{default:Tools},{default:Llm,LlmAdapter,createUserMessage},{default:Sessions},{default:Projections},{default:DefaultModel},{createLaunchEnvironmentSnapshot}]=await Promise.all(KERNEL.map(load));assertOpen();
-  const separateTools=sdkVersion==='0.2.2-rc.1',nativeExecutor=separateTools?await load(NATIVE_TOOL_EXECUTOR):null;assertOpen();
+  const nativePlugins=await nativeRuntime({version:sdkVersion,load,require,Tools,Sessions,Projections});assertOpen();
   ctx=new Context();
   // Without this explicit public snapshot the adapter helper would copy the
   // entire inherited process.env. Only this new exact reference is exposed.
   ctx.provide('launchEnvironment',createLaunchEnvironmentSnapshot([{source:'process',values:mode==='real'?{[apiKeyEnv]:modelKey}:{}}]));modelKey=undefined;
-  for(const [plugin,options]of [[SystemPrompt,{includeHarnessIdentity:false,includeRuntimeContext:false}],[Llm,undefined],[Sessions,undefined],[Projections,undefined],[Tools,separateTools?undefined:{mode:'native'}],...separateTools?[[nativeExecutor,undefined]]:[],[Agents,undefined],[AgentLoop,{agents:[]}],[DefaultModel,{provider:plan.provider,model:plan.selectedModel}]]){await ctx.plugin(plugin,options);assertOpen();}
+  for(const [plugin,options]of [[SystemPrompt,{includeHarnessIdentity:false,includeRuntimeContext:false}],[Llm,undefined],...nativePlugins,[Agents,undefined],[AgentLoop,{agents:[]}],[DefaultModel,{provider:plan.provider,model:plan.selectedModel}]]){await ctx.plugin(plugin,options);assertOpen();}
   if(mode==='real'){
    // This public plugin exports apply/inject/Config, with no default export.
    // An explicit root also prevents inherited DEEPSEEK_BASE_URL redirection.
    const adapter=await load(API_ADAPTER);assertOpen();
+   if(!sdkVersion.startsWith('0.2.')){await ctx.plugin((await load('@deepseek-ai/dsh-deepseek-auth')).default);assertOpen();}
    await ctx.plugin(adapter,{apiKeyEnv,baseURL:'https://api.deepseek.com/anthropic'});assertOpen();
   }
   let owner;

@@ -78,7 +78,7 @@ with os.fdopen(fd,'rb') as source:
      out.flush();os.fsync(out.fileno())
 `;
 async function archiveAction({archive,destination,artifact,action,signal}){
- try{const executable=await(await import('../runtime/src/python-runtime.js')).pythonExecutable();await execFile(executable,['-I','-S','-c',EXTRACT,archive,destination,artifact.arch==='x64'?'amd64':artifact.arch,action,artifact.sha256,String(artifact.size)],{timeout:30000,maxBuffer:4096,signal,env:{PATH:process.env.PATH??'/usr/bin:/bin'}});}catch(e){if(signal?.aborted)throw e;throw fail('TUNNEL_ARCHIVE');}
+ try{const executable=await(await import('../runtime/src/python-runtime.js')).pythonExecutable();await execFile(executable,['-I','-S','-B','-c',EXTRACT,archive,destination,artifact.arch==='x64'?'amd64':artifact.arch,action,artifact.sha256,String(artifact.size)],{timeout:30000,maxBuffer:4096,signal,env:{PATH:process.env.PATH??'/usr/bin:/bin'}});}catch(e){if(signal?.aborted)throw e;throw fail('TUNNEL_ARCHIVE');}
 }
 export async function installTunnel({directory,artifact=OFFICIAL_TUNNEL_ARTIFACTS[process.arch],fetchImpl=globalThis.fetch,signal,platform=process.platform}={}){
  if(platform!=='darwin'||!artifactValid(artifact))throw fail('TUNNEL_UNSUPPORTED');await ensurePrivateDirectory(directory,{create:true});

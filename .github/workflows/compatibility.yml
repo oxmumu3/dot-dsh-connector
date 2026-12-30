@@ -39,10 +39,10 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - &node
-        name: Use Node 24.22.1
+        name: Use Node 24.22.3
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: 24.22.1
+          node-version: 24.22.3
           package-manager-cache: false
       - name: Validate CI admission, environment and publication contracts
         run: node --test test/ci-compatibility.test.mjs test/official-host-lifecycle.test.mjs test/host-matrix-proof.test.mjs

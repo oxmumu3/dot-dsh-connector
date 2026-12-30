@@ -449,7 +449,11 @@ window.__ModuleLoader__.load({id:'@oxmumu3/dot-dsh-management',factory:(require)
  const questionBatches=(snapshot,owned)=>(Array.isArray(snapshot.projections?.values?.userQuestions?.active)?snapshot.projections.values.userQuestions.active:[]).filter(batch=>owned.calls.some(call=>call.id===batch?.callId&&call.name==='ask_user_question'&&callSource(owned,call)));
  const normalizedQuestions=questions=>Array.isArray(questions)?questions.map(q=>({id:q?.id,question:q?.question,header:q?.header??null,detail:q?.detail??null,multi_select:q?.multiSelect??q?.multi_select??false,options:Array.isArray(q?.options)?q.options.map(o=>({label:o?.label,description:o?.description??null})):[]})):null;
  const questionsForCall=call=>{try{const args=JSON.parse(call.arguments);return normalizedQuestions(args.questions);}catch{return null;}};
- const pendingCarrier=command=>uiSession?.sessionStatus?.getSnapshot?.()?.get?.(command.session_id)?.pendingInteraction;
+ // In 0.3+ the interaction observable belongs to UiSession directly.
+ // Never revive a missing entry from a stale legacy status snapshot.
+ const pendingCarrier=command=>uiSession?.pendingInteractions!==undefined
+  ?uiSession.pendingInteractions?.getSnapshot?.()?.get?.(command.session_id)
+  :uiSession?.sessionStatus?.getSnapshot?.()?.get?.(command.session_id)?.pendingInteraction;
  const sameInteraction=(expected,current)=>{
   if(!plain(expected)||!plain(current)||expected.state!==current.state&&!(expected.kind==='question'&&expected.state==='open'&&current.state==='continued'))return false;
   const identity=value=>({...value,state:undefined,...Array.isArray(value.questions)?{questions:value.questions.map(question=>({...question,state:undefined}))}:{}});
@@ -553,7 +557,7 @@ window.__ModuleLoader__.load({id:'@oxmumu3/dot-dsh-management',factory:(require)
    }
    let removed,interactionResult,readCommand=command;
    if(command.action==='answer_question'||command.action==='decide_approval'){
-    if(typeof uiSession?.sessionStatus?.getSnapshot!=='function')throw fault('INTERACTION_UNAVAILABLE');
+    if(typeof (uiSession?.pendingInteractions!==undefined?uiSession.pendingInteractions:uiSession?.sessionStatus)?.getSnapshot!=='function')throw fault('INTERACTION_UNAVAILABLE');
     // Re-read both native ownership and the borrowed public carrier immediately before the decision.
     ({snapshot,item,cwd}=await verify(command,await workspace(command.workspace_id)));state=normalize(snapshot);
     const observed=interactionOf(snapshot,state,command);
