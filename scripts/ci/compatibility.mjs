@@ -43,7 +43,19 @@ export async function main(args=process.argv.slice(2)){
   assert.ok(options_.carrier);const directory=resolve(options_.carrier);await mkdir(directory,{recursive:true});
   await writeFile(join(directory,'package.json'),JSON.stringify({name:'synthetic-public-sdk-carrier',private:true,type:'module',dependencies:carrierDependencies(options_.sdk,manifest,options_.host)},null,2)+'\n',{flag:'wx'});
   const home=await mkdtemp(join(tmpdir(),'dsh-ci-package-home-'));const env=cleanEnvironment(home);
-  await run('npm',['install','--ignore-scripts','--no-audit','--no-fund','--maxsockets=8'],{cwd:directory,env,timeout:480000,maxBuffer:4*1024*1024});
+  const install=['install','--ignore-scripts','--no-audit','--no-fund','--maxsockets=8'];
+  if(options_['public-npm-cache']){
+   assert.ok(options_.host,'The public download cache is only shared by the Host matrix');
+   env.NPM_CONFIG_CACHE=await realpath(options_['public-npm-cache']);
+   install.push('--prefer-offline','--fetch-retries=4','--fetch-retry-mintimeout=2000','--fetch-retry-maxtimeout=15000','--fetch-timeout=45000');
+  }
+  for(let attempt=1;;attempt++){
+   try{await run('npm',install,{cwd:directory,env,timeout:480000,maxBuffer:4*1024*1024});break;}
+   catch(error){
+    if(!options_['public-npm-cache']||attempt!==1||!/(?:ETIMEDOUT|ECONNRESET|EAI_AGAIN|E503|E502|E504)\b/.test(error.stderr??''))throw error;
+    console.warn('Transient npm network error while preparing '+options_.sdk+'; retrying public package acquisition once');
+   }
+  }
   await carrier(directory,options_.sdk,manifest);console.log(JSON.stringify({sdk:options_.sdk,carrier:directory,publicPackagesOnly:true,lifecycleHooks:false}));return;
  }
  assert.ok(options_.carrier&&options_.out);const directory=await carrier(options_.carrier,options_.sdk,manifest),out=resolve(options_.out);await mkdir(out,{recursive:true});

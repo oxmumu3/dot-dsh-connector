@@ -20,7 +20,7 @@
     "docs/first-connection-demo/workspace.png"
   ],
   "files": {
-    ".github/workflows/compatibility.yml": "29fac762fc1eeba77e8c00275ed64e5b5a61224af3c174f8ec43fa2ffdda9163",
+    ".github/workflows/compatibility.yml": "d3eb7db622514c20a6497acea8e5e726743c9c9decd044c7b8414e6655bf8532",
     ".github/workflows/npm-release.yml": "8896b987ad4b5de4eb6c082cf918e9310d6a54a937f95eb29eba26df35bba48c",
     ".gitignore": "ece36e0bdf50ac1d08be14790bdab4ee9cd93d79dabb625217a46805f8bbc2ae",
     "DESIGN.md": "a54683fffa0964275061162b4a34449f8bdfca88018e3d209ac5dcd2d9de5d87",
@@ -100,7 +100,7 @@
     "scripts/check-compatibility.mjs": "9a15bac14f9119cfeadc0d4c9b831606d01316d00cd962163f800679896e2876",
     "scripts/check.mjs": "459c9e14deb34ec5e7f4cc4dbcd5098d319ee2782d4c012fc50cb8517d409fe7",
     "scripts/ci/codec-fixture.mjs": "b3c83544c69147da37f6fef05824cd57a53adf1d2989a0b59a9193e009dff7b2",
-    "scripts/ci/compatibility.mjs": "bf9014177435ae58bd998af62b00bd44e34000ee3bbc9fa1e7f8dca4de559d23",
+    "scripts/ci/compatibility.mjs": "c11f40a65c5e8f30a94a7bb472a66f65aa4e5787c8b08667144aae432b235385",
     "scripts/ci/host-observer.mjs": "30ee7884430227de4984bfe663f00a75398b7618990a294c230650a6c8c5ce57",
     "scripts/ci/network-proof.mjs": "434c791abef5f99ae51a877f36fd150d2d35b4bd4573c4b2f19c7d53cc769a5d",
     "scripts/ci/preload.mjs": "857aa4b3426b018d7649380d38c032bc92a08df0a036de3a72fa63c25fb1863b",

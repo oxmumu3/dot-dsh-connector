@@ -102,7 +102,7 @@ jobs:
     name: Isolated official macOS Hosts (all verified SDKs)
     needs: discover
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
@@ -115,9 +115,19 @@ jobs:
           set -euo pipefail
           SDK_VERSIONS="$(node --input-type=module -e 'import fs from "node:fs"; console.log(JSON.parse(fs.readFileSync("compatibility.json","utf8")).verifiedSdks.join("\n"));')"
           test -n "$SDK_VERSIONS"
+          # Only npm's public download cache is shared within this one runner job.
+          public_cache="$(mktemp -d "$RUNNER_TEMP/dsh-public-npm.XXXXXXXX")"
           while IFS= read -r SDK_VERSION; do
-            node scripts/ci/compatibility.mjs prepare --sdk "$SDK_VERSION" --carrier "$RUNNER_TEMP/public-host/$SDK_VERSION" --host
-            node scripts/ci/compatibility.mjs host --sdk "$SDK_VERSION" --carrier "$RUNNER_TEMP/public-host/$SDK_VERSION" --out "$RUNNER_TEMP/host-proof/$SDK_VERSION"
+            (
+              version_dir="$(mktemp -d "$RUNNER_TEMP/dsh-host.XXXXXXXX")"
+              export TMPDIR="$version_dir/"
+              printf 'Preparing SDK %s\n' "$SDK_VERSION"
+              node scripts/ci/compatibility.mjs prepare --sdk "$SDK_VERSION" --carrier "$version_dir/carrier" --host --public-npm-cache "$public_cache"
+              printf 'Starting official Host %s\n' "$SDK_VERSION"
+              node scripts/ci/compatibility.mjs host --sdk "$SDK_VERSION" --carrier "$version_dir/carrier" --out "$RUNNER_TEMP/host-proof/$SDK_VERSION"
+              printf 'Completed official Host %s\n' "$SDK_VERSION"
+              rm -rf -- "${version_dir:?}"
+            )
           done <<< "$SDK_VERSIONS"
           node scripts/ci/verify-host-matrix.mjs "$RUNNER_TEMP/host-proof"
       - name: Preserve all isolated Host lifecycle and ABI evidence
